@@ -427,7 +427,7 @@ function emptyAction(type: ActionType): UIAction {
     webhookSecretRef: "",
     committeeWorkbookId: "",
     committeeTitles: "",
-    committeePriorityTopics: "",
+    committeePriorityTopics: "MuleSoft\nBoomi\nWorkato\nCeligo\nMicrosoft Power Automate",
     committeeMaxPeople: "5",
     committeeMaxSearches: "5",
   }

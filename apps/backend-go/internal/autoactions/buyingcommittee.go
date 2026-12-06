@@ -177,13 +177,16 @@ func BuildBuyingCommittee(ctx context.Context, d Deps, ws, sourceWB, sourceRow s
 			}
 			fillIfBlank(data, "contact_title", strings.TrimSpace(p.Title))
 			fillIfBlank(data, "title", strings.TrimSpace(p.Title))
+			fillIfBlank(data, "job_title", strings.TrimSpace(p.Title))
 			fillIfBlank(data, "linkedin_url", strings.TrimSpace(p.LinkedIn))
 			roleEvidence := strings.TrimSpace(p.EvidenceURL)
 			if roleEvidence == "" {
 				roleEvidence = strings.TrimSpace(p.LinkedIn)
 			}
 			fillIfBlank(data, "person_role_evidence_url", roleEvidence)
-			fillIfBlank(data, "relevance", strings.TrimSpace(p.Title))
+			if title := strings.TrimSpace(p.Title); title != "" {
+				fillIfBlank(data, "relevance", "Role match: "+title+". Company-level Intent evidence is in the Intel columns.")
+			}
 			if match >= 0 {
 				if err := updateCommitteeRow(ctx, tx, ws, target, current[match].id, data); err != nil {
 					return err
@@ -248,6 +251,7 @@ func ensureCommitteeColumns(ctx context.Context, tx pgx.Tx, ws, target string) e
 	fields := [][2]string{
 		{"intel_score", "Intel Intent score"}, {"intel_topics", "Intel topics"},
 		{"intel_operational_segment", "Operational segment"}, {"intel_icp_band", "ICP band"},
+		{"intel_employee_range", "Intel employee range"},
 		{"intel_last_signal", "Last Intent signal"}, {"intel_account_id", "Intel account ID"},
 		{"intel_lead_source", "Lead source"}, {"intel_competitor", "Competitor"},
 		{"intel_evidence_items", "Company Intent evidence"}, {"intel_evidence_scope", "Evidence scope"},
@@ -302,6 +306,7 @@ func patchAccountEvidence(data, account map[string]any, company, website, key, r
 		"intel_score": {"score", "Score"}, "intel_topics": {"intel_topics", "Intel topics"},
 		"intel_operational_segment": {"operational_segment", "Operational segment"},
 		"intel_icp_band":            {"icp_band", "ICP band"},
+		"intel_employee_range":     {"intel_employee_range", "Intel employee range"},
 		"intel_last_signal":         {"last_signal", "Last Signal", "latest_provider_activity"},
 		"intel_account_id":          {"Intel Account ID", "intel_account_id"},
 		"intel_lead_source":         {"source", "Lead Source", "lead_source"},
