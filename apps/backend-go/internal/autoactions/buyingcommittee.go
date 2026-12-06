@@ -122,6 +122,10 @@ func BuildBuyingCommittee(ctx context.Context, d Deps, ws, sourceWB, sourceRow s
 		if err != nil {
 			return err
 		}
+		var pos int32
+		if err := tx.QueryRow(ctx, `SELECT coalesce(max(position),-1) FROM workbook_rows WHERE workbook_id=$1 AND workspace_id=$2`, target, ws).Scan(&pos); err != nil {
+			return err
+		}
 		seen := map[string]bool{}
 		for _, r := range current {
 			if r.data["committee_account_key"] != key || r.data["committee_role_key"] != roleKey {
@@ -208,7 +212,8 @@ func BuildBuyingCommittee(ctx context.Context, d Deps, ws, sourceWB, sourceRow s
 				return err
 			}
 			var id int64
-			if err := tx.QueryRow(ctx, `INSERT INTO workbook_rows(workbook_id,workspace_id,position,data,enrichments,canonical_entity_id,person_entity_id,corroboration_count) VALUES($1,$2,(SELECT coalesce(max(position),-1)+1 FROM workbook_rows WHERE workbook_id=$1 AND workspace_id=$2),$3::json,'{}'::json,$4,$5,1) RETURNING id`, target, ws, raw, identity, pid).Scan(&id); err != nil {
+			pos++
+			if err := tx.QueryRow(ctx, `INSERT INTO workbook_rows(workbook_id,workspace_id,position,data,enrichments,canonical_entity_id,person_entity_id,corroboration_count) VALUES($1,$2,$3,$4::json,'{}'::json,$5,$6,1) RETURNING id`, target, ws, pos, raw, identity, pid).Scan(&id); err != nil {
 				return err
 			}
 			addedIDs = append(addedIDs, id)
@@ -306,7 +311,7 @@ func patchAccountEvidence(data, account map[string]any, company, website, key, r
 		"intel_score": {"score", "Score"}, "intel_topics": {"intel_topics", "Intel topics"},
 		"intel_operational_segment": {"operational_segment", "Operational segment"},
 		"intel_icp_band":            {"icp_band", "ICP band"},
-		"intel_employee_range":     {"intel_employee_range", "Intel employee range"},
+		"intel_employee_range":      {"intel_employee_range", "Intel employee range"},
 		"intel_last_signal":         {"last_signal", "Last Signal", "latest_provider_activity"},
 		"intel_account_id":          {"Intel Account ID", "intel_account_id"},
 		"intel_lead_source":         {"source", "Lead Source", "lead_source"},
