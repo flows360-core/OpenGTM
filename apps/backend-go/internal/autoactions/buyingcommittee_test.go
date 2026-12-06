@@ -4,9 +4,9 @@ import "testing"
 
 func TestQualifiedAccountRequiresScoreAndTopicEvidence(t *testing.T) {
 	tests := []struct {
-		name string
+		name    string
 		account map[string]any
-		want bool
+		want    bool
 	}{
 		{"two topics", map[string]any{"score": 55, "intel_topics": "iPaaS, Revenue operations"}, true},
 		{"named provider", map[string]any{"score": 51, "intel_topics": "MuleSoft"}, true},

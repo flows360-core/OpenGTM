@@ -242,18 +242,31 @@ func ValidateRule(ctx context.Context, tx pgx.Tx, ws string, r RuleInput, cfg Co
 			}
 			var kind string
 			if err := tx.QueryRow(ctx, `SELECT coalesce(record_type,'') FROM workbooks WHERE id=$1 AND workspace_id=$2`, target, ws).Scan(&kind); err != nil {
-				if errors.Is(err, pgx.ErrNoRows) { return herr(422, "buying committee action %d: contacts workbook not found", i) }
+				if errors.Is(err, pgx.ErrNoRows) {
+					return herr(422, "buying committee action %d: contacts workbook not found", i)
+				}
 				return err
 			}
-			if kind == "company" { return herr(422, "buying committee action %d: destination must be a contacts workbook", i) }
+			if kind == "company" {
+				return herr(422, "buying committee action %d: destination must be a contacts workbook", i)
+			}
 			v, _ = c.Get("titles")
 			roles, ok := v.([]any)
-			if !ok || len(roles) == 0 { return herr(422, "buying committee action %d: add at least one role", i) }
-			for _, role := range roles { s, ok := role.(string); if !ok || strings.TrimSpace(s)=="" { return herr(422, "buying committee action %d: roles must be nonempty text", i) } }
+			if !ok || len(roles) == 0 {
+				return herr(422, "buying committee action %d: add at least one role", i)
+			}
+			for _, role := range roles {
+				s, ok := role.(string)
+				if !ok || strings.TrimSpace(s) == "" {
+					return herr(422, "buying committee action %d: roles must be nonempty text", i)
+				}
+			}
 			for _, field := range []string{"max_people", "max_searches"} {
 				v, _ := c.Get(field)
 				n, err := strconv.Atoi(pyStr(v))
-				if err != nil || n < 1 { return herr(422, "buying committee action %d: %s must be positive", i, field) }
+				if err != nil || n < 1 {
+					return herr(422, "buying committee action %d: %s must be positive", i, field)
+				}
 			}
 		case "re_enrich":
 			if scoped == nil {

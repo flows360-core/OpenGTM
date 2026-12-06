@@ -529,7 +529,7 @@ func TestExecuteRecoversPanic(t *testing.T) {
 }
 
 func TestActionTypeSets(t *testing.T) {
-	if !IdempotentTypes["push_crm"] || !IdempotentTypes["re_enrich"] || len(IdempotentTypes) != 2 {
+	if !IdempotentTypes["push_crm"] || !IdempotentTypes["re_enrich"] || !IdempotentTypes["build_buying_committee"] || len(IdempotentTypes) != 3 {
 		t.Fatal(IdempotentTypes)
 	}
 	if !NonIdempotentTypes["webhook"] || !NonIdempotentTypes["send_email"] || len(NonIdempotentTypes) != 2 {

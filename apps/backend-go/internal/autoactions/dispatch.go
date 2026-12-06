@@ -7,8 +7,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/debpalash/OpenGTM/apps/backend-go/internal/crmpush"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/automationhook"
+	"github.com/debpalash/OpenGTM/apps/backend-go/internal/crmpush"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/rowtmpl"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/sourcewb"
 )
