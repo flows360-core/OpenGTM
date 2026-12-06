@@ -8,7 +8,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/crmpush"
+	"github.com/debpalash/OpenGTM/apps/backend-go/internal/automationhook"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/rowtmpl"
+	"github.com/debpalash/OpenGTM/apps/backend-go/internal/sourcewb"
 )
 
 // Deps are the collaborators of the executable actions. Billing is not here:
@@ -19,6 +21,8 @@ type Deps struct {
 	// Push overrides crmpush.Push (tests).
 	Push    PushFunc
 	RunRows RowRunner
+	People  sourcewb.PeopleFinder
+	Hook    automationhook.Hook
 
 	// Pool backs sequencer and send_email (always executable in Go since the plan 15 cutover). They
 	// never send mail: send_email enqueues a `send` job (executor go) for the outreachsend handler.
@@ -53,6 +57,8 @@ func Execute(ctx context.Context, d Deps, ws string, action map[string]any, work
 		return PushCRM(ctx, d, ws, cfg, leadData, cols, id)
 	case "re_enrich":
 		return ReEnrich(ctx, d, ws, workbookID, rowID, cfg, cols)
+	case "build_buying_committee":
+		return BuildBuyingCommittee(ctx, d, ws, workbookID, rowID, cfg, leadData)
 	case "sequencer":
 		return legacySequencer(ctx, d, ws, cfg, leadID, leadData)
 	case "send_email":

@@ -1114,6 +1114,7 @@ export type ActionType =
   | "re_enrich"
   | "push_crm"
   | "webhook"
+  | "build_buying_committee"
   | "sequencer"
   | "send_email"
 
@@ -1501,6 +1502,7 @@ export const WATCH_KIND_SIGNAL_TYPES: Record<WatchKind, string[]> = {
 /** Action types offered in the builder by default (legacy types omitted). */
 export const DEFAULT_ACTION_TYPES: ActionType[] = [
   "re_enrich",
+  "build_buying_committee",
   "push_crm",
   "webhook",
 ]
