@@ -135,12 +135,21 @@ func BuildBuyingCommittee(ctx context.Context, d Deps, ws, sourceWB, sourceRow s
 			updated++
 		}
 		var addedIDs []int64
+		seenDiscovered := map[string]bool{}
 		for _, p := range found {
 			name := strings.TrimSpace(p.Name)
 			if name == "" {
 				continue
 			}
 			identity := sourcewb.PersonIdentity(name, company, p.LinkedIn)
+			personKey := entities.LinkedInKey(p.LinkedIn)
+			if personKey == "" {
+				personKey = "name:" + strings.ToLower(strings.Join(strings.Fields(name), " "))
+			}
+			if seenDiscovered[personKey] {
+				continue
+			}
+			seenDiscovered[personKey] = true
 			if seen[identity] {
 				continue
 			}
@@ -169,7 +178,11 @@ func BuildBuyingCommittee(ctx context.Context, d Deps, ws, sourceWB, sourceRow s
 			fillIfBlank(data, "contact_title", strings.TrimSpace(p.Title))
 			fillIfBlank(data, "title", strings.TrimSpace(p.Title))
 			fillIfBlank(data, "linkedin_url", strings.TrimSpace(p.LinkedIn))
-			fillIfBlank(data, "person_role_evidence_url", strings.TrimSpace(p.EvidenceURL))
+			roleEvidence := strings.TrimSpace(p.EvidenceURL)
+			if roleEvidence == "" {
+				roleEvidence = strings.TrimSpace(p.LinkedIn)
+			}
+			fillIfBlank(data, "person_role_evidence_url", roleEvidence)
 			fillIfBlank(data, "relevance", strings.TrimSpace(p.Title))
 			if match >= 0 {
 				if err := updateCommitteeRow(ctx, tx, ws, target, current[match].id, data); err != nil {
@@ -292,11 +305,16 @@ func patchAccountEvidence(data, account map[string]any, company, website, key, r
 		"intel_account_id":          {"Intel Account ID", "intel_account_id"},
 		"intel_evidence_items":      {"evidence_items", "Evidence items"},
 	} {
+		found := false
 		for _, alias := range aliases {
 			if v, ok := account[alias]; ok {
 				data[target] = v
+				found = true
 				break
 			}
+		}
+		if !found {
+			data[target] = nil
 		}
 	}
 }
