@@ -336,7 +336,7 @@ func TestIngestScopedDuplicateRefreshPreservesOtherFields(t *testing.T) {
 	if code != 200 || !strings.Contains(body, `"updated":1`) || !strings.Contains(body, `"added":0`) {
 		t.Fatalf("refresh: %d %s", code, body)
 	}
-	if got := dbString(t, `SELECT data->>'Intel Score' || ':' || data->>'Owner Notes' FROM workbook_rows WHERE workbook_id='wb-ingest-empty'`); got != "61:Keep" {
+	if got := dbString(t, `SELECT (data->>'Intel Score') || ':' || (data->>'Owner Notes') FROM workbook_rows WHERE workbook_id='wb-ingest-empty'`); got != "61:Keep" {
 		t.Errorf("scoped update changed wrong fields: %s", got)
 	}
 	if got := dbString(t, `SELECT coalesce(data->>'ICP Band', 'CLEARED') FROM workbook_rows WHERE workbook_id='wb-ingest-empty'`); got != "CLEARED" {
