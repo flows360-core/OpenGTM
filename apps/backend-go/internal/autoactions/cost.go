@@ -10,7 +10,7 @@ import (
 // Action types whose external effect is idempotent (safe to re-attempt on the
 // same in_flight marker) and the at-most-once ones (actions.py).
 var (
-	IdempotentTypes    = map[string]bool{"push_crm": true, "re_enrich": true}
+	IdempotentTypes    = map[string]bool{"push_crm": true, "re_enrich": true, "build_buying_committee": true}
 	NonIdempotentTypes = map[string]bool{"webhook": true, "send_email": true}
 )
 

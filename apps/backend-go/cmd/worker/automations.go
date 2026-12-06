@@ -17,6 +17,7 @@ import (
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/poller"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/queue"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/secrets"
+	"github.com/debpalash/OpenGTM/apps/backend-go/internal/sourcewb"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/workbook"
 )
 
@@ -79,10 +80,15 @@ func buildAutomations(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, w
 		sec = local
 	}
 	crmDeps := crmpush.Deps{HubSpot: &crm.HubSpot{Secrets: local}, Salesforce: &crm.Salesforce{Secrets: local}, Attio: &crm.Attio{Secrets: local}, Pool: pool, Log: log}
+	sourceCfg, sourceErr := config.LoadSourceWb(config.Getenv)
+	var people sourcewb.PeopleFinder
+	if sourceErr == nil && sourceCfg.PeopleSearchEnabled {
+		people = sourcewb.CrossLinkedFinder{}
+	}
 	evalDeps := autoengine.Deps{Pool: pool, Log: log, Enabled: cfg.Flags.AutomationsEnabled, BillingEnabled: cfg.BillingEnabled,
 		MaxRowsPerEval: a.MaxRowsPerEval, GlobalDailyUSD: a.GlobalDailyUSD,
 		Actions: autoactions.Deps{Webhook: autoactions.NewWebhookDeps(cfg.AppEnv, cfg.EgressAllowHosts, a, sec, log),
-			CRM: crmDeps, RunRows: autoactions.WorkbookRowRunner(wbDeps), Pool: pool},
+			CRM: crmDeps, RunRows: autoactions.WorkbookRowRunner(wbDeps), People: people, Hook: emitter, Pool: pool},
 		Emitter: emitter}
 
 	return map[string]runner{

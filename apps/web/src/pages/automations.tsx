@@ -117,6 +117,7 @@ const ACTION_TYPE_LABELS: Record<ActionType, string> = {
   re_enrich: "Re-enrich",
   push_crm: "Push to CRM",
   webhook: "Webhook",
+  build_buying_committee: "Build buying committee",
   sequencer: "Sequencer (legacy)",
   send_email: "Send email (legacy)",
 }
@@ -404,6 +405,11 @@ interface UIAction {
   webhookMethod: string
   webhookBody: string
   webhookSecretRef: string
+  committeeWorkbookId: string
+  committeeTitles: string
+  committeePriorityTopics: string
+  committeeMaxPeople: string
+  committeeMaxSearches: string
   // legacy (read-only passthrough)
   legacyConfig?: Record<string, unknown>
   readOnly?: boolean
@@ -419,6 +425,11 @@ function emptyAction(type: ActionType): UIAction {
     webhookMethod: "POST",
     webhookBody: "",
     webhookSecretRef: "",
+    committeeWorkbookId: "",
+    committeeTitles: "",
+    committeePriorityTopics: "MuleSoft\nBoomi\nWorkato\nCeligo\nMicrosoft Power Automate",
+    committeeMaxPeople: "5",
+    committeeMaxSearches: "5",
   }
 }
 
@@ -437,6 +448,12 @@ function actionToUI(a: RuleAction, allowLegacy: boolean): UIAction {
     ui.webhookBody = c.body ? JSON.stringify(c.body, null, 2) : ""
     ui.webhookSecretRef =
       typeof c.header_secret_ref === "string" ? c.header_secret_ref : ""
+  } else if (a.type === "build_buying_committee") {
+    ui.committeeWorkbookId = typeof c.target_workbook_id === "string" ? c.target_workbook_id : ""
+    ui.committeeTitles = Array.isArray(c.titles) ? c.titles.join("\n") : ""
+    ui.committeePriorityTopics = Array.isArray(c.priority_topics) ? c.priority_topics.join("\n") : ""
+    ui.committeeMaxPeople = String(c.max_people ?? 5)
+    ui.committeeMaxSearches = String(c.max_searches ?? 5)
   } else {
     // sequencer / send_email — keep config, render read-only when legacy is off
     ui.legacyConfig = c
@@ -483,6 +500,20 @@ function uiToAction(a: UIAction): { action?: RuleAction; error?: string } {
       if (a.webhookSecretRef.trim())
         config.header_secret_ref = a.webhookSecretRef.trim()
       return { action: { type: a.type, config } }
+    }
+    case "build_buying_committee": {
+      const titles = a.committeeTitles.split(/[\n,;]/).map((s) => s.trim()).filter(Boolean)
+      const priority_topics = a.committeePriorityTopics.split(/[\n,;]/).map((s) => s.trim()).filter(Boolean)
+      const max_people = Number(a.committeeMaxPeople)
+      const max_searches = Number(a.committeeMaxSearches)
+      if (!a.committeeWorkbookId || titles.length === 0)
+        return { error: "Choose the existing contacts workbook and enter roles to find." }
+      if (!Number.isInteger(max_people) || max_people < 1 || !Number.isInteger(max_searches) || max_searches < 1)
+        return { error: "People and search limits must be positive whole numbers." }
+      return { action: { type: a.type, config: {
+        target_workbook_id: a.committeeWorkbookId,
+        titles, priority_topics, max_people, max_searches,
+      } } }
     }
     default:
       return { action: { type: a.type, config: a.legacyConfig ?? {} } }
@@ -592,6 +623,8 @@ function RuleBuilder({
     if (triggerType === "on_schedule" && !interval)
       return { error: "Scheduled rules need an interval." }
     if (actions.length === 0) return { error: "Add at least one action." }
+    if (actions.some((a) => a.type === "build_buying_committee") && scopeIds.length !== 1)
+      return { error: "Select exactly one Intent accounts workbook for this action." }
     const serialized: RuleAction[] = []
     for (const a of actions) {
       const { action, error } = uiToAction(a)
@@ -904,6 +937,8 @@ function RuleBuilder({
                 <ActionConfigForm
                   action={a}
                   scopedColumns={scopedColumns}
+                  workbooks={(workbooks.data?.workbooks ?? []).map((wb) => ({ id: wb.id, name: wb.name }))}
+                  sourceWorkbookIds={scopeIds}
                   onChange={(next) =>
                     setActions((prev) =>
                       prev.map((x, j) => (j === i ? next : x)),
@@ -1062,10 +1097,14 @@ function RuleBuilder({
 function ActionConfigForm({
   action,
   scopedColumns,
+  workbooks,
+  sourceWorkbookIds,
   onChange,
 }: {
   action: UIAction
   scopedColumns: { id: string; name: string }[]
+  workbooks: { id: string; name: string }[]
+  sourceWorkbookIds: string[]
   onChange: (next: UIAction) => void
 }) {
   if (action.readOnly) {
@@ -1112,6 +1151,30 @@ function ActionConfigForm({
             })}
           </div>
         )}
+      </div>
+    )
+  }
+
+  if (action.type === "build_buying_committee") {
+    return (
+      <div className="flex flex-col gap-2">
+        <Label>Existing contacts workbook</Label>
+        <Select value={action.committeeWorkbookId} onValueChange={(v) => onChange({ ...action, committeeWorkbookId: v ?? "" })}>
+          <SelectTrigger className="h-8 text-sm"><SelectValue placeholder="Choose contacts workbook" /></SelectTrigger>
+          <SelectContent>
+            {workbooks.filter((wb) => !sourceWorkbookIds.includes(wb.id)).map((wb) =>
+              <SelectItem key={wb.id} value={wb.id}>{wb.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Label>Buying committee roles, one per line</Label>
+        <Textarea value={action.committeeTitles} onChange={(e) => onChange({ ...action, committeeTitles: e.target.value })} placeholder={"CIO\nVP Integration\nRevenue Operations Director"} className="min-h-20 text-sm" />
+        <Label>Priority Intent topics or named providers, one per line</Label>
+        <Textarea value={action.committeePriorityTopics} onChange={(e) => onChange({ ...action, committeePriorityTopics: e.target.value })} placeholder={"MuleSoft\nBoomi"} className="min-h-16 text-sm" />
+        <div className="grid grid-cols-2 gap-2">
+          <div><Label>People per company</Label><Input type="number" min="1" value={action.committeeMaxPeople} onChange={(e) => onChange({ ...action, committeeMaxPeople: e.target.value })} /></div>
+          <div><Label>Searches per company</Label><Input type="number" min="1" value={action.committeeMaxSearches} onChange={(e) => onChange({ ...action, committeeMaxSearches: e.target.value })} /></div>
+        </div>
+        <p className="text-xs text-muted-foreground">Intel topics and score remain company-level evidence. Person relevance comes from the discovered title and profile. Existing contacts are updated in place.</p>
       </div>
     )
   }

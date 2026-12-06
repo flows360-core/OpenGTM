@@ -253,6 +253,14 @@ func previewPayload(a previewAction, lead map[string]any, cols []autoactions.Col
 		}
 		o.Set("column_ids", ordered(ids))
 		return o
+	case "build_buying_committee":
+		o := wbcrud.NewObj()
+		o.Set("target_workbook_id", a.cfg.Get("target_workbook_id"))
+		o.Set("roles", ordered(a.cfg.Get("titles")))
+		o.Set("max_people", a.cfg.Get("max_people"))
+		o.Set("max_searches", a.cfg.Get("max_searches"))
+		o.Set("note", "Preview does not run people discovery; search usage is not included in projected platform charges")
+		return o
 	}
 	return wbcrud.NewObj()
 }

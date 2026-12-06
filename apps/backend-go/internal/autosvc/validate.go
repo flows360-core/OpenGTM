@@ -3,8 +3,10 @@ package autosvc
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -225,10 +227,47 @@ func ValidateRule(ctx context.Context, tx pgx.Tx, ws string, r RuleInput, cfg Co
 			// The outreach store and SMTP live on the Python stack (D2).
 			return herr(409, "legacy_outreach_unavailable")
 		}
-		if ts != "re_enrich" && ts != "push_crm" && ts != "webhook" {
+		if ts != "re_enrich" && ts != "push_crm" && ts != "webhook" && ts != "build_buying_committee" {
 			return herr(422, "invalid action type '%s' at index %d", pyStr(atype), i)
 		}
 		switch ts {
+		case "build_buying_committee":
+			if len(r.ScopeWorkbookIDs) != 1 {
+				return herr(422, "buying committee action %d: scope exactly one company workbook", i)
+			}
+			v, _ := c.Get("target_workbook_id")
+			target, _ := v.(string)
+			if target == "" || target == r.ScopeWorkbookIDs[0] {
+				return herr(422, "buying committee action %d: choose a separate contacts workbook", i)
+			}
+			var kind string
+			if err := tx.QueryRow(ctx, `SELECT coalesce(record_type,'') FROM workbooks WHERE id=$1 AND workspace_id=$2`, target, ws).Scan(&kind); err != nil {
+				if errors.Is(err, pgx.ErrNoRows) {
+					return herr(422, "buying committee action %d: contacts workbook not found", i)
+				}
+				return err
+			}
+			if kind == "company" {
+				return herr(422, "buying committee action %d: destination must be a contacts workbook", i)
+			}
+			v, _ = c.Get("titles")
+			roles, ok := v.([]any)
+			if !ok || len(roles) == 0 {
+				return herr(422, "buying committee action %d: add at least one role", i)
+			}
+			for _, role := range roles {
+				s, ok := role.(string)
+				if !ok || strings.TrimSpace(s) == "" {
+					return herr(422, "buying committee action %d: roles must be nonempty text", i)
+				}
+			}
+			for _, field := range []string{"max_people", "max_searches"} {
+				v, _ := c.Get(field)
+				n, err := strconv.Atoi(pyStr(v))
+				if err != nil || n < 1 {
+					return herr(422, "buying committee action %d: %s must be positive", i, field)
+				}
+			}
 		case "re_enrich":
 			if scoped == nil {
 				var err error
