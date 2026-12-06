@@ -249,6 +249,7 @@ func ensureCommitteeColumns(ctx context.Context, tx pgx.Tx, ws, target string) e
 		{"intel_score", "Intel Intent score"}, {"intel_topics", "Intel topics"},
 		{"intel_operational_segment", "Operational segment"}, {"intel_icp_band", "ICP band"},
 		{"intel_last_signal", "Last Intent signal"}, {"intel_account_id", "Intel account ID"},
+		{"intel_lead_source", "Lead source"}, {"intel_competitor", "Competitor"},
 		{"intel_evidence_items", "Company Intent evidence"}, {"intel_evidence_scope", "Evidence scope"},
 		{"intel_qualification_status", "Intel qualification"},
 		{"person_role_evidence_url", "Person role evidence"}, {"linkedin_url", "LinkedIn profile"},
@@ -303,6 +304,8 @@ func patchAccountEvidence(data, account map[string]any, company, website, key, r
 		"intel_icp_band":            {"icp_band", "ICP band"},
 		"intel_last_signal":         {"last_signal", "Last Signal", "latest_provider_activity"},
 		"intel_account_id":          {"Intel Account ID", "intel_account_id"},
+		"intel_lead_source":         {"source", "Lead Source", "lead_source"},
+		"intel_competitor":          {"competitor", "Competitor", "competitor_name"},
 		"intel_evidence_items":      {"evidence_items", "Evidence items"},
 	} {
 		found := false
